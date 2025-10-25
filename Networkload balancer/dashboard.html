@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Monitor Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+        th {
+            background-color: #4CAF50;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>📡 Live Network Traffic</h1>
+    <table>
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Source</th>
+                <th>Destination</th>
+                <th>Protocol</th>
+                <th>Length</th>
+            </tr>
+        </thead>
+        <tbody id="packet-table">
+        </tbody>
+    </table>
+
+    <script>
+        const socket = new WebSocket("ws://localhost:8765");
+
+       
+        socket.onmessage = function(event) {
+    const data = JSON.parse(event.data);
+    function setupWebSocket() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+        ws = new WebSocket("ws://localhost:8765");
+
+        ws.onopen = () => console.log("WebSocket connected ✅");
+        ws.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                if (data.traffic) updateTrafficTable(data.traffic);
+                if (data.alerts) updateAlertsTable(data.alerts);
+            } catch (error) {
+                console.error("Error parsing WebSocket data:", error);
+            }
+        };
+        setupWebSocket();
+        ws.onerror = (error) => console.error("WebSocket error:", error);
+        ws.onclose = () => {
+            console.warn("WebSocket closed, retrying in 5s...");
+            setTimeout(setupWebSocket, 5000);
+        };
+    }
+}
+
+    if (data.traffic) {
+        const table = document.getElementById("packet-table");
+        data.traffic.forEach(packet => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${packet.timestamp}</td>
+                <td>${packet.src_ip}</td>
+                <td>${packet.dest_ip}</td>
+                <td>${packet.protocol}</td>
+                <td>${packet.payload}</td>
+            `;
+            table.appendChild(row);
+        });
+    }
+};
+
+        socket.onopen = function() {
+            console.log("✅ Connected to WebSocket server");
+        };
+
+        socket.onerror = function(error) {
+            console.error("❌ WebSocket Error:", error);
+        };
+
+        socket.onclose = function() {
+            console.warn("⚠️ WebSocket Disconnected");
+        };
+        // setupWebSocket();
+    </script>
+</body>
+</html>
